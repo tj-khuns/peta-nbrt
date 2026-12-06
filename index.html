@@ -938,6 +938,14 @@ td .rbw{flex-wrap:nowrap}
 .mx th.cg{text-align:center;background:#eef3fb;color:var(--navy)}
 .mt tr.sub td{background:#f3f7fd;font-weight:700}.mt tr.tot td{background:#06367c;color:#fff;font-weight:700}.mt tr.tot td b{color:#fff}
 .mt td,.mt th{border-bottom:1px solid #edf0f5}
+.exgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
+.excol{display:flex;flex-direction:column;gap:14px}
+.card h4 small{font-weight:400;color:var(--mut)}
+@media(max-width:900px){.exgrid{grid-template-columns:1fr}}
+.bagan{gap:10px}.bg-b{padding:8px 10px}.bg-h{margin-bottom:4px}
+.bg-t{grid-template-columns:118px minmax(0,1fr);gap:8px;padding:6px 8px;margin-top:5px}
+.bg-th span{white-space:nowrap;font-size:11.5px}
+.bg-t li{padding:1px 0;line-height:1.35}
 #tour{position:fixed;inset:0;z-index:5000}
 .t-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,21,48,.62);outline:3px solid var(--org);transition:all .28s ease;pointer-events:none}
 #tour.center .t-hole{width:0!important;height:0!important;left:50%!important;top:50%!important;outline:0}
@@ -1708,13 +1716,15 @@ function summary(){
    <div class="kpi" style="--c:#8c6bd1"><p>Kandidat</p><b>${cnt(r=>r.status==='Kandidat')}</b><span>di luar pengadaan</span></div>
    <div class="kpi" style="--c:#e0457b"><p>Komersialisasi</p><b>${cnt(r=>String(r.status).startsWith('Komersialisasi'))}</b><span>termasuk eks batch</span></div>
   </div>
-  <div class="card wide"><h4>Pembagian titik per batch, tipe &amp; paket</h4><div class="bagan">${bagan||'<p class="hint">Tidak ada titik pengadaan.</p>'}</div></div>
-  <div class="card wide"><h4>Mitra × paket pengadaan</h4>${cols.length?`<div style="overflow:auto">${mtx}</div><p class="hint">${ber.length} dari ${SC.length} titik bermitra.${tan.length?` Tanpa mitra (${tan.length}): ${tanD}.`:''} TKDN 100 dan TKDN 300 digabung sebagai TKDN.</p>`:'<p class="hint">Tidak ada titik pengadaan.</p>'}</div>
-  <div class="grid">
-   <div class="card"><h4>Desain × tipe halte</h4>${SC.length?`<div style="overflow:auto">${dt}</div>`:'<p class="hint">Tidak ada titik pengadaan.</p>'}</div>
-   <div class="card"><h4>Titik per kelompok status (sesuai filter peta)</h4>${gc.map(([g,v])=>bar(g,v,gmx,SG[g])).join('')}</div>
-   <div class="card"><h4>Kecamatan dengan titik terbanyak</h4>${kec.map(([k,v])=>bar(k,v,kmx,'#06367c')).join('')||'<p class="hint">Tidak ada titik berkoordinat.</p>'}</div>
-  </div>`;
+  <div class="exgrid">
+   <div class="card"><h4>Pembagian titik per batch, tipe &amp; paket</h4><div class="bagan">${bagan||'<p class="hint">Tidak ada titik pengadaan.</p>'}</div></div>
+   <div class="excol">
+    <div class="card"><h4>Desain × tipe halte</h4>${SC.length?`<div style="overflow:auto">${dt}</div>`:'<p class="hint">Tidak ada titik pengadaan.</p>'}</div>
+    <div class="card"><h4>Titik per kelompok status <small>(sesuai filter peta)</small></h4>${gc.map(([g,v])=>bar(g,v,gmx,SG[g])).join('')}</div>
+    <div class="card"><h4>Kecamatan dengan titik terbanyak</h4>${kec.map(([k,v])=>bar(k,v,kmx,'#06367c')).join('')||'<p class="hint">Tidak ada titik berkoordinat.</p>'}</div>
+   </div>
+  </div>
+  <div class="card wide"><h4>Mitra × paket pengadaan</h4>${cols.length?`<div style="overflow:auto">${mtx}</div><p class="hint">${ber.length} dari ${SC.length} titik bermitra.${tan.length?` Tanpa mitra (${tan.length}): ${tanD}.`:''} TKDN 100 dan TKDN 300 digabung sebagai TKDN.</p>`:'<p class="hint">Tidak ada titik pengadaan.</p>'}</div>`;
   $('mod').classList.add('on');$('mx').focus();
 }
 $('mb').addEventListener('click',e=>{const b=e.target.closest('.scope .chip');if(!b)return;const s=b.dataset.st;if(EXCL.has(s))EXCL.delete(s);else EXCL.add(s);store('hnb2-exsum-excl',[...EXCL]);const sc=$('mb').scrollTop;summary();$('mb').scrollTop=sc});
