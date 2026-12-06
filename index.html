@@ -924,6 +924,20 @@ td .rbw{flex-wrap:nowrap}
  .dbar input,.dbar .msg{display:none}
 }
 @media(prefers-reduced-motion:reduce){.drawer,.mctl,.attr{transition:none}}
+
+.scope{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.scope>span{font-size:12.5px;font-weight:700;color:var(--mut);margin-right:4px}
+.card.wide{margin-bottom:14px}
+.bagan{display:flex;flex-direction:column;gap:12px}
+.bg-b{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+.bg-h{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}.bg-h b{font-size:15px;color:var(--navy)}.bg-h span{font-size:12.5px;color:var(--mut)}
+.bg-t{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;border-left:4px solid var(--c);background:#fff;border-radius:8px;padding:8px 10px;margin-top:6px}
+.bg-th b{display:block;color:var(--c);font-size:14px;filter:brightness(.8)}.bg-th span{font-size:12px;color:var(--mut)}
+.bg-t ul{margin:0;padding:0;list-style:none;font-size:13px}.bg-t li{padding:2px 0}.bg-t li small{color:var(--mut)}
+@media(max-width:600px){.bg-t{grid-template-columns:1fr}}
+.mx th.cg{text-align:center;background:#eef3fb;color:var(--navy)}
+.mt tr.sub td{background:#f3f7fd;font-weight:700}.mt tr.tot td{background:#06367c;color:#fff;font-weight:700}.mt tr.tot td b{color:#fff}
+.mt td,.mt th{border-bottom:1px solid #edf0f5}
 #tour{position:fixed;inset:0;z-index:5000}
 .t-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,21,48,.62);outline:3px solid var(--org);transition:all .28s ease;pointer-events:none}
 #tour.center .t-hole{width:0!important;height:0!important;left:50%!important;top:50%!important;outline:0}
@@ -1004,7 +1018,7 @@ td .rbw{flex-wrap:nowrap}
    <p class="hint">Klik bulatan untuk ganti warna. Centang atau “hanya ini” untuk sembunyikan kategori sementara; tercatat di atas peta dan ikut terhapus saat Reset filter.</p>
   </div>
  </div>
- <div class="sbf"><button class="btn2" id="reset">Reset filter</button><button class="btn1" id="btnSum2">Executive Summary</button></div>
+ <div class="sbf"><button class="btn2" id="reset">Reset filter</button></div>
 </aside>
 <main id="main">
  <div id="map"></div>
@@ -1074,7 +1088,7 @@ const SG={'Batch I':'#0846a1','Batch II':'#3ea2ff','Batch III':'#0f7b6c','Batch 
 const sgrp=s=>!s?'(belum ada status)':s.startsWith('Komersialisasi')?'Komersialisasi':(s.match(/^Batch (IV|III|II|I)\b/)||[])[0]||s;
 const izinK=r=>r.rek==='Diajukan'&&r.lh==='✓'?'LH ✓ & rekomtek diajukan':r.rek==='Diajukan'?'Rekomtek diajukan':r.lh==='✓'?'LH ✓':r.lh==='diajukan'?'LH diajukan':r.rek==='Belum diusulkan'?'Belum diusulkan':'(belum ada progres)';
 const short=k=>String(k||'').replace('Kota Adm. ','');
-let RUTEW={};
+let RUTEW={},lastUpd='';
 function ruteKode(s){
   if(!s)return [];
   let x=String(s).toUpperCase();
@@ -1375,6 +1389,7 @@ function drawPts(){
     m.bindTooltip(()=>`<b>${esc(p.nm)}</b>`,{className:'tt',direction:'top'});
     m.bindPopup(()=>popHTML(p),{maxWidth:340,autoPanPaddingTopLeft:[20,60],autoPanPaddingBottomRight:[300,70]});
     m.on('click',()=>select(p.id,false));
+    m.on('popupclose',()=>{if(sel===p.id)deselect()});
     if(printMode){
       m.on('dragstart',()=>{m.closeTooltip();m.closePopup()});
       m.on('dragend',()=>{const q=m.getLatLng();GESER[p.id]=[q.lng-p.lon,q.lat-p.lat];saveGeser();drawPts()});
@@ -1423,14 +1438,16 @@ function drawLabels(){
   }
 }
 function fitTo(list){const p=list.filter(r=>r.lat!=null).map(r=>[r.lat,r.lon]);if(!p.length)return;if(p.length===1)map.setView(p[0],16);else map.fitBounds(p,innerWidth>820?{paddingTopLeft:[40,70],paddingBottomRight:[300,70],maxZoom:16}:{padding:[24,24],maxZoom:16})}
+function refreshPin(id){const m=id&&markers[id];if(!m)return;const p=rows.find(r=>r.id===id);if(!p)return;m.setIcon(pinIcon(p,sel===id));m.setZIndexOffset(sel===id?1000:(printMode||listMode?-(p._pno||0):0))}
+function deselect(){if(!sel)return;const old=sel;sel=null;refreshPin(old);document.querySelectorAll('#tb tr.sel,#tb2 tr.sel').forEach(tr=>tr.classList.remove('sel'));drawLabels()}
 function select(id,fly){
-  sel=id;const p=PTS.find(x=>x.id===id);if(!p)return;
+  const p=PTS.find(x=>x.id===id);if(!p)return;
+  const old=sel;sel=id;refreshPin(old);refreshPin(id);
   document.querySelectorAll('#tb tr,#tb2 tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===id));
   if(!fly){const tr=document.querySelector(`#tb tr[data-id="${CSS.escape(id)}"]`);if(tr)tr.scrollIntoView({block:'nearest'})}
-  drawPts();
+  drawLabels();
   if(p.lat==null){toast('Titik ini belum punya koordinat');return}
   if(fly){if($('main').classList.contains('d-full'))setDrawer('half');map.flyTo(baseLL(p),Math.max(map.getZoom(),16),{duration:.6});map.once('moveend',()=>{const m=markers[id];if(m)m.openPopup()})}
-  else{const m=markers[id];if(m)setTimeout(()=>m.openPopup(),0)}
 }
 function basemap(){
   const T=(u,a,o={})=>L.tileLayer(u,Object.assign({attribution:a,maxZoom:19,maxNativeZoom:18},o));
@@ -1642,44 +1659,72 @@ $('mx').onclick=()=>$('mod').classList.remove('on');
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('mod').classList.contains('on'))$('mod').classList.remove('on');else if($('full').classList.contains('on')&&!e.target.closest('td[contenteditable]')){$('full').classList.remove('on');apply(false)}else if(document.body.classList.contains('penuh')&&!document.fullscreenElement)$('bPenuh').click()});
 
 /* ---------- executive summary ---------- */
+const NOMITRA=s=>!s||/cadangan|peningkatan fasilitas|^rka|^ops|surat bpad/i.test(s);
+const mitraOf=s=>/^tkdn/i.test(s)?'TKDN':s;
+const isPengadaan=s=>/^(Batch|Ciputra)/.test(s||'');
+const stOrder=s=>{const m=String(s).match(/^Batch (IV|III|II|I)(?: Tipe (\d+))?/);if(!m)return 9e3;return ({I:1,II:2,III:3,IV:4}[m[1]])*100+(+m[2]||0)};
+const splitSt=s=>{const m=String(s).match(/^(Batch (?:IV|III|II|I))(?: (Tipe \d+))?/);return m?[m[1],m[2]||'']:[s,'']};
+let EXCL=new Set(load('hnb2-exsum-excl',[]));
+const tipeLab=v=>v===''?'(kosong)':/^\d+$/.test(v)?v+' m':v==='5 or 8'?'5 atau 8 m':v;
 function summary(){
-  const R=rows,n=R.length,c=fn=>R.filter(fn).length;
-  const y26=c(r=>r.tahun==='2026'),y27=c(r=>r.tahun==='2027'),kd=c(r=>r.status==='Kandidat'),km=c(r=>String(r.status).startsWith('Komersialisasi')),to=c(r=>r.status==='Takeout'),ns=c(r=>!r.status);
-  const sched=R.filter(r=>r.tahun),sn=sched.length||1;
+  const R=rows,cnt=fn=>R.filter(fn).length;
+  const allSt=[...new Set(R.map(r=>r.status).filter(isPengadaan))].sort((a,b)=>stOrder(a)-stOrder(b));
+  const SC=R.filter(r=>isPengadaan(r.status)&&!EXCL.has(r.status));
+  const sts=allSt.filter(s=>!EXCL.has(s));
+  const ber=SC.filter(r=>!NOMITRA(r.sumber)),tan=SC.filter(r=>NOMITRA(r.sumber));
+  // kolom paket
+  const cols=[];sts.forEach(s=>{const pk=[...new Set(SC.filter(r=>r.status===s).map(r=>r.paket))].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b,'id',{numeric:true}));pk.forEach(p=>cols.push({s,p}))});
+  const inCol=(r,c)=>r.status===c.s&&r.paket===c.p;
+  const nPaket=cols.filter(c=>c.p).length;
+  // mitra rows
+  const mitras=[...new Set(ber.map(r=>mitraOf(r.sumber)))].sort((a,b)=>ber.filter(r=>mitraOf(r.sumber)===b).length-ber.filter(r=>mitraOf(r.sumber)===a).length);
+  const cell=v=>`<td>${v||'–'}</td>`;
+  const bt=[];cols.forEach(c=>{const[b,tp]=splitSt(c.s);const L=bt[bt.length-1];if(L&&L.b===b){L.n++;const T=L.t[L.t.length-1];if(T.tp===tp&&T.s===c.s)T.n++;else L.t.push({tp,s:c.s,n:1})}else bt.push({b,n:1,t:[{tp,s:c.s,n:1}]})});
+  const head=`<tr><th rowspan="3">Mitra</th><th rowspan="3">Total</th>${bt.map(x=>`<th colspan="${x.n}" class="cg">${esc(x.b)}</th>`).join('')}</tr><tr>${bt.map(x=>x.t.map(T=>`<th colspan="${T.n}" class="cg">${esc(T.tp||'–')}</th>`).join('')).join('')}</tr><tr>${cols.map(c=>`<th>${c.p?esc(c.p.replace('Paket ','P')):'tanpa paket'}</th>`).join('')}</tr>`;
+  const rowM=(lab,set,cls='')=>`<tr class="${cls}"><td>${esc(lab)}</td><td><b>${set.length}</b></td>${cols.map(c=>cell(set.filter(r=>inCol(r,c)).length)).join('')}</tr>`;
+  const mtx=`<table class="mt mx"><thead>${head}</thead><tbody>${mitras.map(m=>rowM(m,ber.filter(r=>mitraOf(r.sumber)===m))).join('')}${rowM('Bermitra',ber,'sub')}${rowM('Tanpa mitra',tan)}${rowM('Total titik',SC,'tot')}</tbody></table>`;
+  const tanD=Object.entries(tan.reduce((o,r)=>{const k=r.sumber||'(sumber kosong)';o[k]=(o[k]||0)+1;return o},{})).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} (${v})`).join(', ');
+  // bagan
+  const mixTxt=set=>{const m={};set.filter(r=>!NOMITRA(r.sumber)).forEach(r=>{const k=mitraOf(r.sumber);m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} ${v}`).join(', ')};
+  const bagan=bt.map(B=>{const bs=SC.filter(r=>splitSt(r.status)[0]===B.b);return `<div class="bg-b"><div class="bg-h"><b>${esc(B.b)}</b><span>${bs.length} titik · ${bs.filter(r=>!NOMITRA(r.sumber)).length} bermitra</span></div>${B.t.map(T=>{const ts=SC.filter(r=>r.status===T.s);const col=SG[sgrp(T.s)]||'#5b6b82';return `<div class="bg-t" style="--c:${col}"><div class="bg-th"><b>${esc(T.tp||B.b)}</b><span>${ts.length} titik · ${ts.filter(r=>!NOMITRA(r.sumber)).length} bermitra</span></div><ul>${cols.filter(c=>c.s===T.s).map(c=>{const ps=ts.filter(r=>r.paket===c.p);const nb=ps.filter(r=>!NOMITRA(r.sumber)).length;return `<li><b>${esc(c.p||'Belum dipaketkan')}</b> · ${ps.length} titik · ${nb} bermitra${nb?` <small>(${mixTxt(ps)})</small>`:''}</li>`}).join('')}</ul></div>`}).join('')}</div>`}).join('');
+  // desain x tipe
+  const dz=[...new Set(SC.map(r=>r.desain))].sort((a,b)=>SC.filter(r=>r.desain===b).length-SC.filter(r=>r.desain===a).length);
+  const tz=[...new Set(SC.map(r=>r.tipe))].sort((a,b)=>(/^\d+$/.test(b)?+b:-1)-(/^\d+$/.test(a)?+a:-1));
+  const dt=`<table class="mt"><thead><tr><th>Desain</th><th>Total</th>${tz.map(v=>`<th>${esc(tipeLab(v))}</th>`).join('')}</tr></thead><tbody>${dz.map(d=>`<tr><td>${esc(d||'(kosong)')}</td><td><b>${SC.filter(r=>r.desain===d).length}</b></td>${tz.map(v=>cell(SC.filter(r=>r.desain===d&&r.tipe===v).length)).join('')}</tr>`).join('')}<tr class="tot"><td>Total titik</td><td><b>${SC.length}</b></td>${tz.map(v=>cell(SC.filter(r=>r.tipe===v).length)).join('')}</tr></tbody></table>`;
+  // status & kecamatan (sesuai filter peta)
   const bar=(l,v,mx,col)=>`<div class="hb"><span title="${esc(l)}">${esc(l)}</span><span class="t"><i style="width:${v/mx*100}%;background:${col}"></i></span><b>${v}</b></div>`;
-  const top=(key,k=6)=>{const m={};R.forEach(r=>{const v=key(r);if(v)m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,k)};
-  const gc=Object.keys(SG).map(g=>[g,c(r=>r.sg===g)]).filter(x=>x[1]);const gmx=Math.max(1,...gc.map(x=>x[1]));
-  const prog=[['BPAD ya',r=>r.bpad==='Ya'],['Masuk RKA 2026',r=>!!r.rka26],['Masuk RKAP 2026',r=>!!r.rkap26],['Masuk RKA 2027',r=>!!r.rka27],['LH ✓',r=>r.lh==='✓'],['Pergub (kolom Gub terisi)',r=>!!r.gub],['Rekomtek diajukan',r=>r.rek==='Diajukan']];
-  const stats=[...new Set(R.filter(r=>/^Batch/.test(r.status)).map(r=>r.status))].sort();
-  const ts=stats.map(b=>[b,...['Paket 1','Paket 2','Paket 3',''].map(p=>c(r=>r.status===b&&r.paket===p))]);
-  const kec=top(r=>r.kec&&(r.kec+' · '+short(r.kota)));const kmx=Math.max(1,...kec.map(x=>x[1]));
-  const sb=top(r=>r.sumber,8);const smx=Math.max(1,...sb.map(x=>x[1]));
+  const gc=Object.keys(SG).map(g=>[g,cnt(r=>r.sg===g)]).filter(x=>x[1]);const gmx=Math.max(1,...gc.map(x=>x[1]));
+  const kc={};R.forEach(r=>{if(r.kec){const k=r.kec+' · '+short(r.kota);kc[k]=(kc[k]||0)+1}});const kec=Object.entries(kc).sort((a,b)=>b[1]-a[1]).slice(0,6);const kmx=Math.max(1,...kec.map(x=>x[1]));
   const all=PTS.filter(p=>!gone(p)).length;
-  $('mb').innerHTML=`<p class="lead">${y26+y27} titik sudah dijadwalkan revitalisasi: ${y26} di 2026 dan ${y27} di 2027. ${kd} kandidat masih menunggu keputusan.</p><p>${n<all?`Berdasarkan ${n} titik yang tampil sesuai filter (dari ${all}).`:`Berdasarkan seluruh ${all} titik.`}</p>
+  $('mb').innerHTML=`
+  <div class="scope"><span>Pengadaan yang dihitung:</span>${allSt.map(s=>`<button type="button" class="chip" data-st="${esc(s)}" aria-pressed="${!EXCL.has(s)}">${esc(s)} (${R.filter(r=>r.status===s).length})</button>`).join('')||'<span class="hint">Tidak ada titik pengadaan pada filter ini.</span>'}</div>
+  <p class="lead">${SC.length} titik di ${sts.length} pengadaan, ${nPaket} paket. ${ber.length} bermitra, ${tan.length} tanpa mitra.</p>
+  <p>${R.length<all?`Ikut filter peta: ${R.length} dari ${all} titik.`:`Seluruh ${all} titik.`}${lastUpd?' Data diperbarui '+lastUpd+'.':''} Klik nama pengadaan di atas untuk mengeluarkan atau memasukkannya ke hitungan.</p>
   <div class="kpis">
-   <div class="kpi" style="--c:#06367c"><p>Total titik</p><b>${n}</b><span>${c(r=>r.lat==null)} tanpa koordinat</span></div>
-   <div class="kpi" style="--c:#0846a1"><p>Rencana 2026</p><b>${y26}</b><span>Batch I–III &amp; Ciputra</span></div>
-   <div class="kpi" style="--c:#fa8b15"><p>Rencana 2027</p><b>${y27}</b><span>Batch IV &amp; sebagian kandidat</span></div>
-   <div class="kpi" style="--c:#8c6bd1"><p>Kandidat</p><b>${kd}</b><span>belum masuk batch</span></div>
-   <div class="kpi" style="--c:#e0457b"><p>Komersialisasi</p><b>${km}</b><span>termasuk eks batch</span></div>
-   <div class="kpi" style="--c:#7d8593"><p>Takeout</p><b>${to}</b><span>${ns} belum ada status</span></div>
+   <div class="kpi" style="--c:#06367c"><p>Titik di pengadaan</p><b>${SC.length}</b><span>${sts.length} pengadaan</span></div>
+   <div class="kpi" style="--c:#0f7b5f"><p>Bermitra</p><b>${ber.length}</b><span>${mitras.length} mitra</span></div>
+   <div class="kpi" style="--c:#b3123a"><p>Tanpa mitra</p><b>${tan.length}</b><span>cadangan, fasilitas, dll.</span></div>
+   <div class="kpi" style="--c:#fa8b15"><p>Paket pengadaan</p><b>${nPaket}</b><span>${SC.filter(r=>!r.paket).length} titik belum dipaketkan</span></div>
+   <div class="kpi" style="--c:#8c6bd1"><p>Kandidat</p><b>${cnt(r=>r.status==='Kandidat')}</b><span>di luar pengadaan</span></div>
+   <div class="kpi" style="--c:#e0457b"><p>Komersialisasi</p><b>${cnt(r=>String(r.status).startsWith('Komersialisasi'))}</b><span>termasuk eks batch</span></div>
   </div>
+  <div class="card wide"><h4>Pembagian titik per batch, tipe &amp; paket</h4><div class="bagan">${bagan||'<p class="hint">Tidak ada titik pengadaan.</p>'}</div></div>
+  <div class="card wide"><h4>Mitra × paket pengadaan</h4>${cols.length?`<div style="overflow:auto">${mtx}</div><p class="hint">${ber.length} dari ${SC.length} titik bermitra.${tan.length?` Tanpa mitra (${tan.length}): ${tanD}.`:''} TKDN 100 dan TKDN 300 digabung sebagai TKDN.</p>`:'<p class="hint">Tidak ada titik pengadaan.</p>'}</div>
   <div class="grid">
-   <div class="card"><h4>Titik per kelompok status</h4>${gc.map(([g,v])=>bar(g,v,gmx,SG[g])).join('')}</div>
-   <div class="card"><h4>Kesiapan anggaran &amp; perizinan (${sched.length} titik terjadwal 2026–2027)</h4>${prog.map(([l,fn])=>{const v=sched.filter(fn).length;return `<div class="hb"><span>${l}</span><span class="t"><i style="width:${v/sn*100}%;background:#0846a1"></i></span><b>${Math.round(v/sn*100)}%</b></div>`}).join('')}</div>
-   <div class="card"><h4>Paket di tiap pengadaan</h4>${ts.length?`<div style="overflow:auto"><table class="mt"><thead><tr><th>Pengadaan</th><th>P1</th><th>P2</th><th>P3</th><th>Tanpa</th><th>Total</th></tr></thead><tbody>${ts.map(x=>`<tr><td>${esc(x[0])}</td>${x.slice(1).map(v=>`<td>${v||'–'}</td>`).join('')}<td><b>${x.slice(1).reduce((a,b)=>a+b,0)}</b></td></tr>`).join('')}</tbody></table></div><p class="hint">Paket 1 di Batch I Tipe 2 berbeda dengan Paket 1 di Batch II Tipe 1: tiap pengadaan multiwinner punya paketnya sendiri.</p>`:'<p class="hint">Tidak ada titik batch pada filter ini.</p>'}</div>
+   <div class="card"><h4>Desain × tipe halte</h4>${SC.length?`<div style="overflow:auto">${dt}</div>`:'<p class="hint">Tidak ada titik pengadaan.</p>'}</div>
+   <div class="card"><h4>Titik per kelompok status (sesuai filter peta)</h4>${gc.map(([g,v])=>bar(g,v,gmx,SG[g])).join('')}</div>
    <div class="card"><h4>Kecamatan dengan titik terbanyak</h4>${kec.map(([k,v])=>bar(k,v,kmx,'#06367c')).join('')||'<p class="hint">Tidak ada titik berkoordinat.</p>'}</div>
-   <div class="card"><h4>Sumber usulan</h4>${sb.map(([k,v])=>bar(k,v,smx,'#fa8b15')).join('')}</div>
   </div>`;
   $('mod').classList.add('on');$('mx').focus();
 }
-$('btnSum').onclick=summary;$('btnSum2').onclick=summary;
+$('mb').addEventListener('click',e=>{const b=e.target.closest('.scope .chip');if(!b)return;const s=b.dataset.st;if(EXCL.has(s))EXCL.delete(s);else EXCL.add(s);store('hnb2-exsum-excl',[...EXCL]);const sc=$('mb').scrollTop;summary();$('mb').scrollTop=sc});
+$('btnSum').onclick=summary;
 
 
 /* ---------- panduan ---------- */
 const TOUR=[
  {t:'Selamat datang di Peta Titik Halte Non BRT',x:'Panduan singkat ini menunjukkan fitur utama halaman. Pakai tombol <b>Lanjut</b>, atau tombol panah di keyboard. Panduan bisa dibuka lagi kapan saja lewat tombol <b>Panduan</b> di kanan atas.'},
- {s:'#srcinfo',t:'Sumber data',x:'Baris ini menyebut data yang sedang dipakai. Data diambil otomatis dari Excel di SharePoint Pengembangan Prasarana, jadi perubahan data dilakukan di Excel, bukan di halaman ini.'},
+ {s:'#srcinfo',t:'Sumber data',x:'Baris ini menyebut kapan data terakhir diperbarui dari Excel. Data diambil otomatis dari Excel di SharePoint Pengembangan Prasarana, jadi perubahan data dilakukan di Excel, bukan di halaman ini.'},
  {s:'#map',t:'Peta',x:'Arahkan kursor ke pin untuk melihat nama halte. <b>Klik pin</b> untuk detail lengkap: status, paket, rute berwarna, perizinan, keterangan, dan link Google Maps.',side:'center'},
  {s:'.leaflet-control-layers',t:'Ganti peta dasar',x:'Pilih peta dasar: abu-abu seperti opsbustj, jalan berwarna, OpenStreetMap, atau satelit. Batas kota dan kecamatan juga bisa dinyalakan di sini.'},
  {s:'#pill',t:'Jumlah titik',x:'Menunjukkan berapa titik yang sedang tampil. Titik tanpa koordinat tidak muncul di peta, tapi tetap ada di tabel dan exsum.'},
@@ -1689,7 +1734,7 @@ const TOUR=[
  {s:'.mctl',t:'Kontrol peta',x:'Tampilkan nama semua halte, layar penuh untuk tangkapan layar, zoom, dan <b>Fit</b> untuk menyesuaikan peta ke titik yang tampil.'},
  {s:'#drawer .dbar',t:'Tabel data',x:'Klik bar ini untuk membuka tabel. Isinya selalu sama dengan filter peta. Klik baris untuk melompat ke titiknya. <b>Salin</b> untuk ditempel ke Excel, <b>Unduh CSV</b> untuk menyimpan file.'},
  {s:'#btnFull',t:'Tabel lengkap',x:'Semua kolom dan semua baris dalam satu tabel. Perubahan di sini hanya tersimpan di browser ini; ubah data resmi di Excel SharePoint.'},
- {s:'#btnSum',t:'Executive Summary',x:'Ringkasan angka: rencana 2026 dan 2027, kandidat, kesiapan anggaran dan perizinan, paket per pengadaan, kecamatan terbanyak. Angkanya ikut filter yang aktif.'},
+ {s:'#btnSum',t:'Executive Summary',x:'Pembagian titik per batch, tipe & paket, matriks mitra × paket pengadaan, serta desain × tipe halte. Angkanya ikut filter peta; pengadaan yang dihitung bisa dipilih di bagian atas.'},
  {t:'Selesai',x:'Itu fitur utamanya. Kalau ada yang membingungkan, buka lagi lewat tombol <b>Panduan</b>.'}
 ];
 let tI=0;
@@ -1728,6 +1773,8 @@ function init(){
   basemap();leadL=L.layerGroup().addTo(map);ptsL=L.layerGroup().addTo(map);lblL=L.layerGroup().addTo(map);
   const zc=()=>$('map').classList.toggle('z13',map.getZoom()>=13);
   map.on('zoomend',()=>{zc();drawPts()});map.on('moveend',drawLabels);
+  map.on('click',()=>{map.closePopup();deselect()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&$('tour').hidden&&!$('mod').classList.contains('on')&&!$('full').classList.contains('on')){map.closePopup();deselect()}});
   $('cb').innerHTML=COLDIMS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   renderSets();build();apply(false);fitTo(rows);zc();
   new ResizeObserver(()=>map.invalidateSize()).observe($('main'));
@@ -1770,6 +1817,13 @@ Promise.all([fetch('data/halte.csv'+bust,{cache:'no-store'}).then(r=>r.ok?r.text
   if(!RAW||!RAW.length){RAW=js.map(r=>Object.assign(r,{id:String(r.no)}));src=src||`salinan cadangan halte.json (5 Nov 2026) · ${RAW.length} baris`}
   RAW.forEach(r=>{if(r.lat!=null&&r.lon!=null&&!r.kota){const o=locate(r.lon,r.lat);r.kota=o?o.k:'';r.kec=o?o.kc:'';r.kel=o?o.n:''}if(r.kota==null){r.kota=r.kec=r.kel=''}});
   $('srcinfo').textContent='Kandidat Lokasi Revitalisasi Non BRT 2026 · data: '+src;
+  if(csv&&RAW.length&&/halte\.csv/.test(src)){
+    fetch('https://api.github.com/repos/tj-khuns/peta-nbrt/commits?path=data/halte.csv&per_page=1').then(r=>r.ok?r.json():null).then(j=>{
+      const d=j&&j[0]&&j[0].commit&&new Date(j[0].commit.committer.date);if(!d||isNaN(d))return;
+      const f=d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(/\./g,':');
+      lastUpd=f+' WIB';$('srcinfo').textContent='Kandidat Lokasi Revitalisasi Non BRT 2026 · data diperbarui '+lastUpd+' · '+RAW.length+' baris';
+    }).catch(()=>{});
+  }
   init()}).catch(err=>{$('pill').textContent='Gagal memuat data: '+err.message});
 }
 </script>
