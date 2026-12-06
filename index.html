@@ -1413,13 +1413,14 @@ function select(id,fly){
 }
 function basemap(){
   const T=(u,a,o={})=>L.tileLayer(u,Object.assign({attribution:a,maxZoom:19,maxNativeZoom:18},o));
+  const E='https://server.arcgisonline.com/ArcGIS/rest/services/';
   const base={
-    'Jalan (CARTO Positron)':T('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png','&copy; OpenStreetMap &copy; CARTO',{subdomains:'abcd',maxNativeZoom:19}),
-    'Abu-abu (Esri, seperti opsbustj)':L.layerGroup([T('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}','&copy; Esri',{maxNativeZoom:16}),T('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}','',{maxNativeZoom:16})]),
+    'Abu-abu + nama jalan (Esri, seperti opsbustj)':L.layerGroup([T(E+'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}','&copy; Esri',{maxNativeZoom:16}),T(E+'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}','',{maxNativeZoom:16})]),
+    'Jalan berwarna (Esri Street Map)':T(E+'World_Street_Map/MapServer/tile/{z}/{y}/{x}','&copy; Esri',{maxNativeZoom:18}),
     'OpenStreetMap':T('https://tile.openstreetmap.org/{z}/{x}/{y}.png','&copy; OpenStreetMap',{maxNativeZoom:19}),
-    'Satelit (Esri)':T('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','&copy; Esri',{maxNativeZoom:18})
+    'Satelit + nama jalan (Esri)':L.layerGroup([T(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}','&copy; Esri',{maxNativeZoom:18}),T(E+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}','',{maxNativeZoom:18}),T(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}','',{maxNativeZoom:18})])
   };
-  base['Jalan (CARTO Positron)'].addTo(map);
+  base['Abu-abu + nama jalan (Esri, seperti opsbustj)'].addTo(map);
   const poly=(o,st)=>L.geoJSON({type:o.t,coordinates:o.c},{style:st,interactive:false});
   const kota=L.layerGroup(B.kota.map(o=>poly(o,{color:'#06367c',weight:1.6,opacity:.55,fill:false}))).addTo(map);
   const kec=L.layerGroup(B.kec.map(o=>poly(o,{color:'#5b6b82',weight:1,opacity:.5,dashArray:'4 3',fill:false})).concat(B.kec.map(o=>L.marker([o.y,o.x],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<div class="lbl c" style="display:block">${esc(o.n)}</div>`,iconSize:[0,0]})}))));
