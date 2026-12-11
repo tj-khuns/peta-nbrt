@@ -887,6 +887,9 @@ td .rbw{flex-wrap:nowrap}
 .pax .pk{font-size:11px;color:var(--mut);text-align:right}
 .pax .pk b{display:block;color:#c46a00;font-size:12.5px}
 .pax svg{display:block;width:100%;height:auto;margin-top:6px}
+.pax .mm{display:flex;gap:12px;font-size:11.5px;color:var(--mut);margin-top:5px}.pax .mm b{color:var(--ink,#1d2736)}
+.pax .src{font-size:11.5px;color:var(--mut);margin-top:6px;padding-top:6px;border-top:1px solid #dde5f1}
+.pax .sk{font-size:12px;margin-top:4px;line-height:1.35}.pax .sk i{display:block;font-style:normal;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .pp a{color:var(--navy2);font-weight:700}
 .leaflet-tooltip.tt{font:12.5px "PT Sans",sans-serif;padding:7px 10px;border-radius:9px;max-width:290px;white-space:normal}
 .tt b{font-size:13.5px}.tt i{color:var(--mut);font-style:normal;font-size:11.5px}
@@ -1381,7 +1384,11 @@ function tipHTML(p){
   return `<b>${esc(p.nm)}</b><br><i>${esc([p.status,p.sumber].filter(Boolean).join(' · ')||'—')}</i><br><i>Panjang ${esc(pj)} · Desain ${esc(p.desain||'—')}</i>${badges(p.rute,10)}`;
 }
 function paxHTML(p){
-  if(p.pax==null&&!p.hari)return '';
+  if(p.pax==null&&!p.hari&&!p.sv)return '';
+  const sv=p.sv,f1=v=>v==null?'—':Math.round(v).toLocaleString('id-ID');
+  const svh=sv?`<div class="svs">${sv.min!=null||sv.max!=null||sv.med!=null?`<div class="mm"><span>Median <b>${f1(sv.med)}</b></span><span>Min <b>${f1(sv.min)}</b></span><span>Max <b>${f1(sv.max)}</b></span></div>`:''}
+    <div class="src">Bus stop eksisting: <b>${esc(sv.nm||'—')}</b>${sv.d!=null?` · ${Math.round(sv.d)} m`:''}${sv.how==='nama'?' · dicocokkan lewat nama':''}</div>
+    ${[['Bus stop',sv.kond],['Papan rute',sv.papan],['Tempat tunggu',sv.tunggu],['Catatan survei',sv.ket]].filter(x=>x[1]&&x[1]!=='-').map(([l,v])=>`<div class="sk"><i>${l}</i>${esc(v)}</div>`).join('')}</div>`:'';
   const fmt=v=>Math.round(v).toLocaleString('id-ID');
   let svg='';
   if(p.hari){
@@ -1389,7 +1396,7 @@ function paxHTML(p){
     svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rata-rata pelanggan per hari">`+p.hari.map((v,j)=>{const x=j*bw+bw*.18,w=bw*.64,h=v==null?0:Math.max(1.5,(H-top-bot)*v/mx),y=H-bot-h,c=j===pk?'#f0a01e':(j>=5?'#8fa9d4':'#1f4e9c');
       return `${v==null?`<text x="${x+w/2}" y="${H-bot-3}" text-anchor="middle" font-size="9" fill="#9aa5b5">–</text>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${c}"><title>${HARI[j]}: ${fmt(v)} pelanggan</title></rect><text x="${x+w/2}" y="${y-3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#33415c">${v>=1e4?(v/1e3).toFixed(0)+'rb':fmt(v)}</text>`}<text x="${x+w/2}" y="${H-3}" text-anchor="middle" font-size="10" fill="#5b6576"${j===pk?' font-weight="700"':''}>${HARI[j].slice(0,3)}</text>`}).join('')+`</svg>`;
   }
-  return `<div class="pax"><div class="ph"><div><div class="sub" style="margin:0 0 3px">Rata-rata pelanggan</div><div class="pn">${p.pax!=null?fmt(p.pax):'—'} <small>org/hari</small></div></div>${p.peak?`<div class="pk">Hari terpadat<b>${esc(p.peak)}</b></div>`:''}</div>${svg}</div>`;
+  return `<div class="pax"><div class="ph"><div><div class="sub" style="margin:0 0 3px">Rata-rata pelanggan</div><div class="pn">${p.pax!=null?fmt(p.pax):'—'} <small>org/hari</small></div></div>${p.peak?`<div class="pk">Hari terpadat<b>${esc(p.peak)}</b></div>`:''}</div>${svg}${svh}</div>`;
 }
 function popHTML(p){
   const A=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
@@ -1831,9 +1838,31 @@ function paxNorm(o){
 const nmKey=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]/g,'');
 const noKey=s=>String(s||'').trim().replace(/\.0+$/,'');
 let PAXINFO='';
+function dist(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371000*Math.hypot(x,y)}
+function mergeSurvey(R,rows){
+  const nz=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),H=R[0].map(nz);
+  const f=(...al)=>{for(const a of al){const i=H.findIndex(h=>h===a||h.startsWith(a));if(i>=0)return i}return -1};
+  const I={nm:f('namaperhentian','namahalte','nama'),ko:f('koordinat'),lat:f('latitude'),lon:f('longitude'),avg:f('averagepelanggan','ratarata','avgpelanggan'),min:f('minpelanggan'),max:f('maxpelanggan'),med:f('medianpelanggan'),
+    foto:f('fotourl','urlfoto','linkfoto','urldokumentasi','dokumentasiurl','foto'),dok:f('dokumentasi'),kond:f('apakahbusstoptersedia'),papan:f('apakahterdapatpapan'),tunggu:f('bagaimanakondisitempattunggu'),ket:f('keterangan'),rute:f('rute')};
+  const S=[];R.slice(1).forEach(r=>{const g=k=>I[k]<0?'':String(r[I[k]]??'').trim();
+    let la=numID(g('lat')),lo=numID(g('lon'));if(la==null||lo==null){const m=g('ko').match(/(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/);if(m){la=+m[1];lo=+m[2]}}
+    const u=[g('foto'),g('dok')].find(v=>/^https?:\/\//i.test(v))||'';
+    S.push({nm:g('nm'),la,lo,avg:numID(g('avg')),min:numID(g('min')),max:numID(g('max')),med:numID(g('med')),foto:u,kond:g('kond'),papan:g('papan'),tunggu:g('tunggu'),ket:g('ket'),rute:g('rute')})});
+  const byNm=new Map();S.forEach(s=>{const k=nmKey(s.nm);if(k&&!byNm.has(k))byNm.set(k,s)});
+  let hit=0;
+  rows.forEach(p=>{let best=null,bd=60;
+    if(p.lat!=null)S.forEach(s=>{if(s.la==null)return;if(Math.abs(s.la-p.lat)>0.001||Math.abs(s.lo-p.lon)>0.001)return;const d=dist(p.lat,p.lon,s.la,s.lo);if(d<bd){bd=d;best=s}});
+    let how='koordinat';if(!best){best=byNm.get(nmKey(p.nm));how='nama';bd=best&&best.la!=null&&p.lat!=null?dist(p.lat,p.lon,best.la,best.lo):null;if(bd!=null&&bd>500)best=null}
+    if(!best)return;hit++;
+    p.sv=Object.assign({},best,{d:bd,how});
+    if(best.avg!=null)p.pax=Math.round(best.avg);if(best.foto)p.foto=best.foto;
+  });
+  return `${hit} titik cocok dengan ${S.length} bus stop di sheet survei`;
+}
 function mergePax(txt,rows){
   const R=parseCSV(txt);if(R.length<2)return 'sheet pelanggan kosong';
   const nz=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const H=R[0].map(nz),idx={};
+  if(H.some(h=>h.startsWith('namaperhentian'))&&H.some(h=>h.startsWith('averagepelanggan')||h==='koordinat'))return mergeSurvey(R,rows);
   ['no','nm','h0','h1','h2','h3','h4','h5','h6','pax','peak','foto'].forEach(k=>{const i=H.findIndex(h=>ALIAS[k].includes(h));if(i>=0)idx[k]=i});
   if(idx.no==null&&idx.nm==null)return 'sheet pelanggan: kolom No / Nama Halte tidak ditemukan';
   const byNo=new Map(rows.map(r=>[noKey(r.no),r])),byNm=new Map(rows.map(r=>[nmKey(r.nm),r]));
