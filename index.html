@@ -868,7 +868,7 @@ td .rbw{flex-wrap:nowrap}
 .leaflet-popup-content{margin:0;width:330px!important}
 .pp h5{margin:0;background:var(--navy);color:#fff;padding:11px 14px 10px;font-size:15px;line-height:1.25}
 .pp h5 small{display:block;color:#c9d8f2;font-size:12px;font-weight:400;margin-top:3px}
-.pp .bd{padding:10px 14px 12px;max-height:320px;overflow:auto}
+.pp .bd{padding:10px 14px 12px;max-height:min(400px,58vh);overflow:auto}
 .pp dl{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;margin:0;font-size:12.5px}
 .pp dt{color:var(--mut)}.pp dd{margin:0}
 .pp .sub{font-size:11.5px;color:var(--mut);font-weight:700;margin:10px 0 4px}
@@ -876,7 +876,17 @@ td .rbw{flex-wrap:nowrap}
 .pp .izp span{font-size:11.5px;padding:1px 7px;border-radius:999px;background:#eef1f6;color:var(--mut)}
 .pp .izp span.on{background:#e3f3ec;color:var(--ok);font-weight:700}
 .pp .note{margin-top:10px;padding:7px 9px;background:#f6f8fb;border-radius:7px;font-size:12.5px}
-.pp .ft{margin-top:10px;font-size:12.5px}
+.pp .ft{margin-top:10px;font-size:12.5px;display:flex;gap:6px;flex-wrap:wrap}
+.pp .ft a{display:inline-block;padding:5px 10px;border-radius:7px;background:#eef1f6;color:var(--navy);font-weight:700;text-decoration:none}
+.pp .ft a.foto{background:var(--navy);color:#fff}
+.pp .ft a:hover{filter:brightness(.95)}
+.pax{margin:0 0 10px;padding:8px 10px 6px;background:#f2f6fc;border-radius:8px}
+.pax .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.pax .pn{font-size:18px;font-weight:800;color:var(--navy);line-height:1}
+.pax .pn small{font-size:11px;font-weight:400;color:var(--mut)}
+.pax .pk{font-size:11px;color:var(--mut);text-align:right}
+.pax .pk b{display:block;color:#c46a00;font-size:12.5px}
+.pax svg{display:block;width:100%;height:auto;margin-top:6px}
 .pp a{color:var(--navy2);font-weight:700}
 .leaflet-tooltip.tt{font:12.5px "PT Sans",sans-serif;padding:7px 10px;border-radius:9px;max-width:290px;white-space:normal}
 .tt b{font-size:13.5px}.tt i{color:var(--mut);font-style:normal;font-size:11.5px}
@@ -1370,19 +1380,30 @@ function tipHTML(p){
   const pj=p.tipe?(/^\d/.test(p.tipe)?p.tipe+' m':p.tipe):'—';
   return `<b>${esc(p.nm)}</b><br><i>${esc([p.status,p.sumber].filter(Boolean).join(' · ')||'—')}</i><br><i>Panjang ${esc(pj)} · Desain ${esc(p.desain||'—')}</i>${badges(p.rute,10)}`;
 }
+function paxHTML(p){
+  if(p.pax==null&&!p.hari)return '';
+  const fmt=v=>Math.round(v).toLocaleString('id-ID');
+  let svg='';
+  if(p.hari){
+    const W=300,H=86,top=14,bot=16,bw=W/7,mx=Math.max(1,...p.hari.filter(v=>v!=null)),pk=HARI.indexOf(p.peak);
+    svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rata-rata pelanggan per hari">`+p.hari.map((v,j)=>{const x=j*bw+bw*.18,w=bw*.64,h=v==null?0:Math.max(1.5,(H-top-bot)*v/mx),y=H-bot-h,c=j===pk?'#f0a01e':(j>=5?'#8fa9d4':'#1f4e9c');
+      return `${v==null?`<text x="${x+w/2}" y="${H-bot-3}" text-anchor="middle" font-size="9" fill="#9aa5b5">–</text>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${c}"><title>${HARI[j]}: ${fmt(v)} pelanggan</title></rect><text x="${x+w/2}" y="${y-3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#33415c">${v>=1e4?(v/1e3).toFixed(0)+'rb':fmt(v)}</text>`}<text x="${x+w/2}" y="${H-3}" text-anchor="middle" font-size="10" fill="#5b6576"${j===pk?' font-weight="700"':''}>${HARI[j].slice(0,3)}</text>`}).join('')+`</svg>`;
+  }
+  return `<div class="pax"><div class="ph"><div><div class="sub" style="margin:0 0 3px">Rata-rata pelanggan</div><div class="pn">${p.pax!=null?fmt(p.pax):'—'} <small>org/hari</small></div></div>${p.peak?`<div class="pk">Hari terpadat<b>${esc(p.peak)}</b></div>`:''}</div>${svg}</div>`;
+}
 function popHTML(p){
   const A=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
   const ya=v=>v&&v!=='Tidak';
   const iz=[['BPAD',p.bpad],['RKA 2026',p.rka26],['RKAP 2026',p.rkap26],['RKA 2027',p.rka27],['LH',p.lh],['Pergub',p.gub],['Rekomtek',p.rek]].map(([l,v])=>`<span class="${ya(v)&&v!=='Belum diusulkan'?'on':''}">${l}${v&&v!=='Ya'?': '+esc(v):ya(v)?' ✓':' —'}</span>`).join('');
   const rb=badges(p.rute);
-  return `<div class="pp"><h5>${esc(p.nm)}<small>No. ${esc(p.no)} · ${esc(p.status||'tanpa status')}${p.paket?' · '+esc(p.paket):''}${EDITS[p.id]?' · diubah manual':''}</small></h5><div class="bd"><dl>
+  return `<div class="pp"><h5>${esc(p.nm)}<small>No. ${esc(p.no)} · ${esc(p.status||'tanpa status')}${p.paket?' · '+esc(p.paket):''}${EDITS[p.id]?' · diubah manual':''}</small></h5><div class="bd">${paxHTML(p)}<dl>
     ${A('Tahun',p.tahun)}${A('Sumber',p.sumber)}${A('Tipe (m)',p.tipe)}${A('Desain',p.desain)}${A('Bangunan',p.bang)}${A('Jalan',p.jalan)}
     ${A('Wilayah',[p.kel,p.kec,short(p.kota)].filter(Boolean).join(', ')||(p.wil?'Jakarta '+p.wil:''))}${A('Survei',p.survei)}
     ${A('Koordinat',p.lat==null?'':p.lat.toFixed(6)+', '+p.lon.toFixed(6))}</dl>
     <div class="sub">Rute</div>${rb||`<span style="font-size:12.5px">${esc(p.rute||'—')}</span>`}
     <div class="sub">Perizinan &amp; anggaran</div><div class="izp">${iz}</div>
     ${p.ket?`<div class="note">${esc(p.ket)}${KETURL[p.id]?` <a href="${KETURL[p.id]}" target="_blank" rel="noopener">tautan</a>`:''}</div>`:''}
-    ${(/^https:\/\//.test(p.gmaps||'')||p.lat!=null)?`<div class="ft"><a href="${/^https:\/\//.test(p.gmaps||'')?esc(p.gmaps):`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`:''}</div></div>`;
+    ${(/^https:\/\//.test(p.gmaps||'')||p.lat!=null)?`<div class="ft">${p.foto?`<a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a>`:''}<a href="${/^https:\/\//.test(p.gmaps||'')?esc(p.gmaps):`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`:(p.foto?`<div class="ft"><a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a></div>`:'')}</div></div>`;
 }
 function drawPts(){
   if(!map)return;
@@ -1474,7 +1495,7 @@ function basemap(){
 }
 
 /* ---------- tabel ---------- */
-const COLS=[{k:'no',t:'No',c:'n'},{k:'nm',t:'Nama halte',c:'w'},{k:'status',t:'Status'},{k:'paket',t:'Paket'},{k:'tahun',t:'Tahun'},{k:'sumber',t:'Sumber'},{k:'kec',t:'Kecamatan'},{k:'kel',t:'Kelurahan'},{k:'tipe',t:'Tipe (m)'},{k:'izin_',t:'Izin'},{k:'rute',t:'Rute'},{k:'ket',t:'Keterangan',c:'w'}];
+let COLS=[{k:'no',t:'No',c:'n'},{k:'nm',t:'Nama halte',c:'w'},{k:'status',t:'Status'},{k:'paket',t:'Paket'},{k:'tahun',t:'Tahun'},{k:'sumber',t:'Sumber'},{k:'kec',t:'Kecamatan'},{k:'kel',t:'Kelurahan'},{k:'tipe',t:'Tipe (m)'},{k:'izin_',t:'Izin'},{k:'rute',t:'Rute'},{k:'ket',t:'Keterangan',c:'w'}];
 const COLS2=[{k:'no',t:'No',c:'n'},{k:'nm',t:'Nama halte',c:'w'},{k:'tipe',t:'Tipe (m)'},{k:'desain',t:'Desain'},{k:'lat',t:'Latitude'},{k:'lon',t:'Longitude'},{k:'bang',t:'Bangunan eksisting'},{k:'jalan',t:'Nama jalan'},{k:'wil',t:'Wilayah'},{k:'tahun',t:'Tahun'},{k:'status',t:'Status'},{k:'paket',t:'Paket'},{k:'survei',t:'Survei'},{k:'bpad',t:'BPAD'},{k:'rka26',t:'RKA 2026'},{k:'rkap26',t:'RKAP 2026'},{k:'rka27',t:'RKA 2027'},{k:'lh',t:'LH'},{k:'gub',t:'Pergub'},{k:'rek',t:'Rekomtek'},{k:'sumber',t:'Sumber'},{k:'rute',t:'Rute',c:'w'},{k:'ket',t:'Keterangan',c:'w'}];
 const EDK=['status','paket','tipe'];
 function curCols(){let c=COLS;if(compare)c=[{k:'_set',t:'Kel.',c:'n'}].concat(c);if(printMode)c=(pGroup?[{k:'_grp',t:'Kelompok'}]:[]).concat([{k:'_pno',t:'No. cetak',c:'n'}],c);if(listMode)c=[{k:'_ctl',t:''},{k:'_pno',t:'Urutan',c:'n'}].concat(c);return c}
@@ -1484,6 +1505,7 @@ function cmp(k,d){
     if(k==='no'){x=nn(a.no);y=nn(b.no)}else if(k==='_pno'){x=a._pno||1e9;y=b._pno||1e9}
     else if(k==='lat'||k==='lon'){x=a[k]??9e9;y=b[k]??9e9}
     else if(k==='izin_'){x=IZIN.filter(z=>z[2](a)).length;y=IZIN.filter(z=>z[2](b)).length}
+    else if(k==='pax'){x=a.pax??-1;y=b.pax??-1}
     else{x=String(a[k]||'~').toLowerCase();y=String(b[k]||'~').toLowerCase()}
     return ((x<y?-1:x>y?1:0)*d)||(nn(a.no)-nn(b.no))}
 }
@@ -1496,6 +1518,7 @@ function cell(p,c,ed){
   if(k==='_ctl'){const i=p._pno||0;return `<button class="rmr" data-a="rm" title="Keluarkan dari daftar">&times;</button><button class="mv" data-a="up" title="Naikkan"${i<=1?' disabled':''}>▲</button><button class="mv" data-a="dn" title="Turunkan"${i>=LIST.length?' disabled':''}>▼</button>`}
   if(k==='izin_')return `<span class="izin">${IZIN.map(([l,t,f])=>`<i class="${f(p)?'on':''}" title="${t}">${l}</i>`).join('')}</span>`;
   if(k==='lat'||k==='lon')return v===''||v==null?'':(+v).toFixed(7);
+  if(k==='pax')return v===''||v==null?'<span style="color:var(--mut)">—</span>':(+v).toLocaleString('id-ID');
   if(ed)return esc(v);
   if(k==='rute')return badges(v,8)||esc(v);
   if(k==='status')return v?`<span class="tg"><i style="background:${SG[sgrp(v)]}"></i>${esc(v)}</span>`:'';
@@ -1793,7 +1816,10 @@ function init(){
   (async()=>{try{dl=await claude.use('downloads')}catch(e){}if(!dl)dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}};$('dl1').hidden=false;$('dl2').hidden=false})();
 }
 function parseCSV(s){s=s.replace(/^﻿/,'');const out=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))out.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x!==''))out.push(row);return out}
-const ALIAS={no:['no','nomor','nourut'],nm:['namahalte','namahalteperencanaan','nama','namalokasi','halte'],lat:['latitude','lat'],lon:['longitude','long','lon','lng'],koord:['koordinat','koordinatlatlong','koordinatlatlon','latlong'],tipe:['tipe','tipem','tipehalte','panjang','panjangm'],desain:['desain'],bang:['bangunaneksisting','bangunan','eksisting'],gmaps:['tautanpetagooglemaps','tautanpeta','googlemaps','gmaps','linkgooglemaps','linkpeta'],jalan:['namajalan','jalan'],wil:['jakarta','wilayah','wil'],tahun:['tahun','tahunpelaksanaan'],status:['status'],paket:['paket'],survei:['survei','hasilsurvei'],bpad:['bpad','ijinbpad','izinbpad'],rka26:['rka2026','rka26'],rkap26:['rkap2026','rkap26'],rka27:['rka2027','rka27'],lh:['lh','lingkunganhidup'],gub:['gub','pergub'],rek:['rekomtek','rekom','rek','rekomendasiteknis'],sumber:['sumber','sumberusulan'],rute:['rute','layanan','rutelayanan'],ket:['keterangan','ket','catatan']};
+const ALIAS={no:['no','nomor','nourut'],nm:['namahalte','namahalteperencanaan','nama','namalokasi','halte'],lat:['latitude','lat'],lon:['longitude','long','lon','lng'],koord:['koordinat','koordinatlatlong','koordinatlatlon','latlong'],tipe:['tipe','tipem','tipehalte','panjang','panjangm'],desain:['desain'],bang:['bangunaneksisting','bangunan','eksisting'],gmaps:['tautanpetagooglemaps','tautanpeta','googlemaps','gmaps','linkgooglemaps','linkpeta'],jalan:['namajalan','jalan'],wil:['jakarta','wilayah','wil'],tahun:['tahun','tahunpelaksanaan'],status:['status'],paket:['paket'],survei:['survei','hasilsurvei'],bpad:['bpad','ijinbpad','izinbpad'],rka26:['rka2026','rka26'],rkap26:['rkap2026','rkap26'],rka27:['rka2027','rka27'],lh:['lh','lingkunganhidup'],gub:['gub','pergub'],rek:['rekomtek','rekom','rek','rekomendasiteknis'],sumber:['sumber','sumberusulan'],rute:['rute','layanan','rutelayanan'],ket:['keterangan','ket','catatan'],h0:['senin','sen','avgsenin','ratasenin'],h1:['selasa','sel','avgselasa','rataselasa'],h2:['rabu','rab','avgrabu','ratarabu'],h3:['kamis','kam','avgkamis','ratakamis'],h4:['jumat','jum','avgjumat','ratajumat'],h5:['sabtu','sab','avgsabtu','ratasabtu'],h6:['minggu','min','avgminggu','rataminggu'],pax:['ratarata','rataratapelanggan','ratarataPelangganhari'.toLowerCase(),'ratapelanggan','avgpelanggan','pelangganhari','pelanggan','ratarataperhari'],peak:['hariterpadat','terpadat'],foto:['foto','dokumentasi','linkfoto','tautanfoto','fotodokumentasi','folderfoto']};
+const HARI=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+const numID=v=>{v=String(v??'').trim().replace(/\s/g,'');if(!v||v==='-')return null;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(',','.');const n=parseFloat(v);return isFinite(n)?n:null};
+let HASPAX=false;
 function fromCSV(txt){
   const R=parseCSV(txt);if(R.length<2)throw new Error('CSV kosong');
   const nz=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -1816,6 +1842,10 @@ function fromCSV(txt){
     o.bpad=yes(o.bpad)?'Ya':(o.bpad&&!/^(tidak|no|false|0|-)$/i.test(o.bpad)?o.bpad:'Tidak');
     ['rka26','rkap26','rka27'].forEach(k=>{if(yes(o[k]))o[k]='Ya'});
     if(o.lh&&/^(✔|v|ya|yes|true)$/i.test(o.lh))o.lh='✓';
+    const hr=[0,1,2,3,4,5,6].map(j=>numID(o['h'+j]));HARI.forEach((_,j)=>delete o['h'+j]);
+    if(hr.some(v=>v!=null)){o.hari=hr;const ok=hr.filter(v=>v!=null);if(numID(o.pax)==null)o.pax=ok.reduce((a,b)=>a+b,0)/ok.length;if(!o.peak){const mx=Math.max(...ok);o.peak=HARI[hr.indexOf(mx)]}}
+    o.pax=numID(o.pax);if(o.pax!=null)o.pax=Math.round(o.pax);
+    if(o.foto&&!/^https?:\/\//i.test(o.foto))o.foto=/^[\w.-]+\.[a-z]{2,}\//i.test(o.foto)?'https://'+o.foto:'';
     const bl=String(o.bang).trim().toLowerCase().replace(/\s+/g,' ');o.bang=bl==='halte'?'Halte':bl==='bus stop'||bl==='busstop'?'Bus Stop':String(o.bang).trim();
     return o}).filter(o=>o.nm);
 }
@@ -1825,6 +1855,7 @@ Promise.all([fetch('data/halte.csv'+bust,{cache:'no-store'}).then(r=>r.ok?r.text
   B=b;RUTEW=rw;prepKel();let src;
   if(csv){try{RAW=fromCSV(csv);src=`halte.csv (sinkron dari SharePoint) · ${RAW.length} baris`}catch(e){RAW=null;src='halte.csv gagal dibaca, pakai salinan cadangan';setTimeout(()=>toast('halte.csv tidak terbaca: '+e.message),800)}}
   if(!RAW||!RAW.length){RAW=js.map(r=>Object.assign(r,{id:String(r.no)}));src=src||`salinan cadangan halte.json (5 Nov 2026) · ${RAW.length} baris`}
+  HASPAX=RAW.some(r=>r.pax!=null);if(HASPAX&&!COLS.some(c=>c.k==='pax'))COLS.splice(COLS.findIndex(c=>c.k==='tipe'),0,{k:'pax',t:'Pelanggan/hari',c:'n'});
   RAW.forEach(r=>{if(r.lat!=null&&r.lon!=null&&!r.kota){const o=locate(r.lon,r.lat);r.kota=o?o.k:'';r.kec=o?o.kc:'';r.kel=o?o.n:''}if(r.kota==null){r.kota=r.kec=r.kel=''}});
   $('srcinfo').textContent='Kandidat Lokasi Revitalisasi Non BRT 2026 · data: '+src;
   if(csv&&RAW.length&&/halte\.csv/.test(src)){
