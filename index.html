@@ -1410,7 +1410,7 @@ function popHTML(p){
     <div class="sub">Rute</div>${rb||`<span style="font-size:12.5px">${esc(p.rute||'—')}</span>`}
     <div class="sub">Perizinan &amp; anggaran</div><div class="izp">${iz}</div>
     ${p.ket?`<div class="note">${esc(p.ket)}${KETURL[p.id]?` <a href="${KETURL[p.id]}" target="_blank" rel="noopener">tautan</a>`:''}</div>`:''}
-    ${(/^https:\/\//.test(p.gmaps||'')||p.lat!=null)?`<div class="ft">${p.foto?`<a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a>`:''}<a href="${p.lat!=null&&p.lon!=null?`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`:esc(p.gmaps)}" target="_blank" rel="noopener" title="Membuka koordinat titik ini">Buka di Google Maps</a></div>`:(p.foto?`<div class="ft"><a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a></div>`:'')}</div></div>`;
+    ${(/^https:\/\//.test(p.gmaps||'')||p.lat!=null)?`<div class="ft">${p.foto?`<a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a>`:''}<a href="${/^https:\/\//.test(p.gmaps||'')&&!GDUP.has(p.gmaps.trim())?esc(p.gmaps):`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`:(p.foto?`<div class="ft"><a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a></div>`:'')}</div></div>`;
 }
 function drawPts(){
   if(!map)return;
@@ -1826,7 +1826,7 @@ function parseCSV(s){s=s.replace(/^﻿/,'');const out=[];let row=[],f='',q=false
 const ALIAS={no:['no','nomor','nourut'],nm:['namahalte','namahalteperencanaan','nama','namalokasi','halte'],lat:['latitude','lat'],lon:['longitude','long','lon','lng'],koord:['koordinat','koordinatlatlong','koordinatlatlon','latlong'],tipe:['tipe','tipem','tipehalte','panjang','panjangm'],desain:['desain'],bang:['bangunaneksisting','bangunan','eksisting'],gmaps:['tautanpetagooglemaps','tautanpeta','googlemaps','gmaps','linkgooglemaps','linkpeta'],jalan:['namajalan','jalan'],wil:['jakarta','wilayah','wil'],tahun:['tahun','tahunpelaksanaan'],status:['status'],paket:['paket'],survei:['survei','hasilsurvei'],bpad:['bpad','ijinbpad','izinbpad'],rka26:['rka2026','rka26'],rkap26:['rkap2026','rkap26'],rka27:['rka2027','rka27'],lh:['lh','lingkunganhidup'],gub:['gub','pergub'],rek:['rekomtek','rekom','rek','rekomendasiteknis'],sumber:['sumber','sumberusulan'],rute:['rute','layanan','rutelayanan'],ket:['keterangan','ket','catatan'],h0:['senin','sen','avgsenin','ratasenin'],h1:['selasa','sel','avgselasa','rataselasa'],h2:['rabu','rab','avgrabu','ratarabu'],h3:['kamis','kam','avgkamis','ratakamis'],h4:['jumat','jum','avgjumat','ratajumat'],h5:['sabtu','sab','avgsabtu','ratasabtu'],h6:['minggu','min','avgminggu','rataminggu'],pax:['ratarata','rataratapelanggan','ratarataPelangganhari'.toLowerCase(),'ratapelanggan','avgpelanggan','pelangganhari','pelanggan','ratarataperhari'],peak:['hariterpadat','terpadat'],foto:['foto','dokumentasi','linkfoto','tautanfoto','fotodokumentasi','folderfoto']};
 const HARI=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const numID=v=>{v=String(v??'').trim().replace(/\s/g,'');if(!v||v==='-')return null;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(',','.');const n=parseFloat(v);return isFinite(n)?n:null};
-let HASPAX=false;
+let HASPAX=false,GDUP=new Set();
 function paxNorm(o){
   const hr=[0,1,2,3,4,5,6].map(j=>numID(o['h'+j]));HARI.forEach((_,j)=>delete o['h'+j]);
   if(hr.some(v=>v!=null)){o.hari=hr;const ok=hr.filter(v=>v!=null);if(numID(o.pax)==null)o.pax=ok.reduce((a,b)=>a+b,0)/ok.length;if(!o.peak){const mx=Math.max(...ok);o.peak=HARI[hr.indexOf(mx)]}}
@@ -1910,6 +1910,7 @@ Promise.all([fetch('data/halte.csv'+bust,{cache:'no-store'}).then(r=>r.ok?r.text
   if(csv){try{RAW=fromCSV(csv);src=`halte.csv (sinkron dari SharePoint) · ${RAW.length} baris`}catch(e){RAW=null;src='halte.csv gagal dibaca, pakai salinan cadangan';setTimeout(()=>toast('halte.csv tidak terbaca: '+e.message),800)}}
   if(!RAW||!RAW.length){RAW=js.map(r=>Object.assign(r,{id:String(r.no)}));src=src||`salinan cadangan halte.json (5 Nov 2026) · ${RAW.length} baris`}
   if(pxc){try{PAXINFO=mergePax(pxc,RAW)}catch(e){PAXINFO='sheet pelanggan tidak terbaca'}}if(PAXINFO)console.info(PAXINFO);if(/gagal|tidak/.test(PAXINFO))setTimeout(()=>toast(PAXINFO),900);
+  {const c={};RAW.forEach(r=>{const u=String(r.gmaps||'').trim();if(u)c[u]=(c[u]||0)+1});GDUP=new Set(Object.keys(c).filter(u=>c[u]>1));if(GDUP.size)console.warn('Tautan Google Maps kembar, tombol memakai koordinat:',[...GDUP])}
   HASPAX=RAW.some(r=>r.pax!=null);if(HASPAX&&!COLS.some(c=>c.k==='pax'))COLS.splice(COLS.findIndex(c=>c.k==='tipe'),0,{k:'pax',t:'Pelanggan/hari',c:'n'});
   RAW.forEach(r=>{if(r.lat!=null&&r.lon!=null&&!r.kota){const o=locate(r.lon,r.lat);r.kota=o?o.k:'';r.kec=o?o.kc:'';r.kel=o?o.n:''}if(r.kota==null){r.kota=r.kec=r.kel=''}});
   $('srcinfo').textContent='Kandidat Lokasi Revitalisasi Non BRT 2026 · data: '+src;
