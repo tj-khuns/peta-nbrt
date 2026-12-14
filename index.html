@@ -1410,7 +1410,7 @@ function popHTML(p){
     <div class="sub">Rute</div>${rb||`<span style="font-size:12.5px">${esc(p.rute||'—')}</span>`}
     <div class="sub">Perizinan &amp; anggaran</div><div class="izp">${iz}</div>
     ${p.ket?`<div class="note">${esc(p.ket)}${KETURL[p.id]?` <a href="${KETURL[p.id]}" target="_blank" rel="noopener">tautan</a>`:''}</div>`:''}
-    ${(/^https:\/\//.test(p.gmaps||'')||p.lat!=null)?`<div class="ft">${p.foto?`<a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a>`:''}<a href="${/^https:\/\//.test(p.gmaps||'')?esc(p.gmaps):`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`:(p.foto?`<div class="ft"><a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a></div>`:'')}</div></div>`;
+    ${(/^https:\/\//.test(p.gmaps||'')||p.lat!=null)?`<div class="ft">${p.foto?`<a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a>`:''}<a href="${p.lat!=null&&p.lon!=null?`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`:esc(p.gmaps)}" target="_blank" rel="noopener" title="Membuka koordinat titik ini">Buka di Google Maps</a></div>`:(p.foto?`<div class="ft"><a class="foto" href="${esc(p.foto)}" target="_blank" rel="noopener">📷 Lihat foto</a></div>`:'')}</div></div>`;
 }
 function drawPts(){
   if(!map)return;
