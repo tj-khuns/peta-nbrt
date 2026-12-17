@@ -696,6 +696,7 @@ header img{height:36px;width:auto}
 .ht p{margin:2px 0 0;font-size:12.5px;color:#c9d8f2}
 .hbtn{border:1px solid #ffffff55;background:transparent;color:#fff;border-radius:999px;padding:8px 16px;font-weight:700;display:inline-flex;gap:8px;align-items:center;min-height:40px;white-space:nowrap}
 .hbtn:hover{background:#ffffff18}
+a.hbtn{text-decoration:none}a.hbtn[hidden]{display:none}
 .hbtn.pri{background:var(--org);border-color:var(--org);color:var(--navy)}
 .hbtn svg{width:16px;height:16px}
 .app{flex:1;display:grid;grid-template-columns:350px minmax(0,1fr);min-height:0}
@@ -980,6 +981,7 @@ td .rbw{flex-wrap:nowrap}
  <span class="hsep"></span>
  <div class="ht"><h1>Peta Titik Halte Non BRT</h1><p id="srcinfo">Kandidat Lokasi Revitalisasi Non BRT 2026 &middot; memuat data…</p></div>
  <button class="hbtn" id="btnTour" title="Panduan penggunaan"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6.5"/><path d="M6.2 6.1a1.9 1.9 0 0 1 3.6.7c0 1.3-1.8 1.6-1.8 2.7"/><circle cx="8" cy="11.6" r=".4" fill="currentColor"/></svg><span>Panduan</span></button>
+ <a class="hbtn" id="btnSub" hidden target="_blank" rel="noopener" title="Terima email ringkasan pukul 08.00 bila ada update data"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1.2 1.2H2.8z"/><path d="M6.6 14a1.5 1.5 0 0 0 2.8 0"/></svg><span>Langganan update</span></a>
  <button class="hbtn" id="btnFull"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 6h13M1.5 9.5h13M6 6v7.5"/></svg><span>Tabel lengkap</span></button>
  <button class="hbtn pri" id="btnSum"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 14V8M6 14V4M10 14V9M14 14V2"/></svg><span>Executive Summary</span></button>
 </header>
@@ -1774,6 +1776,7 @@ const TOUR=[
  {s:'.mctl',t:'Kontrol peta',x:'Tampilkan nama semua halte, layar penuh untuk tangkapan layar, zoom, dan <b>Fit</b> untuk menyesuaikan peta ke titik yang tampil.'},
  {s:'#drawer .dbar',t:'Tabel data',x:'Klik bar ini untuk membuka tabel. Isinya selalu sama dengan filter peta. Klik baris untuk melompat ke titiknya. <b>Salin</b> untuk ditempel ke Excel, <b>Unduh CSV</b> untuk menyimpan file.'},
  {s:'#btnFull',t:'Tabel lengkap',x:'Semua kolom dan semua baris dalam satu tabel. Perubahan di sini hanya tersimpan di browser ini; ubah data resmi di Excel SharePoint.'},
+ {s:'#btnSub',t:'Langganan update',x:'Isi form singkat dengan akun Transjakarta untuk menerima <b>satu email ringkasan pukul 08.00</b> bila kemarin ada perubahan data. Pilih <b>Berhenti berlangganan</b> di form yang sama untuk berhenti.'},
  {s:'#btnSum',t:'Executive Summary',x:'Pembagian titik per batch, tipe & paket, matriks mitra × paket pengadaan, serta desain × tipe halte. Angkanya ikut filter peta; pengadaan yang dihitung bisa dipilih di bagian atas.'},
  {t:'Selesai',x:'Itu fitur utamanya. Kalau ada yang membingungkan, buka lagi lewat tombol <b>Panduan</b>.'}
 ];
@@ -1904,7 +1907,7 @@ function fromCSV(txt){
     return o}).filter(o=>o.nm);
 }
 const bust='?v='+Date.now();
-Promise.all([fetch('data/halte.csv'+bust,{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null),fetch('data/halte.json').then(r=>r.json()),fetch('data/batas.json').then(r=>r.json()),fetch('data/rute.json').then(r=>r.json()),fetch('data/config.json'+bust,{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>c&&c.pelanggan_csv?fetch(c.pelanggan_csv,{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(r.status)).catch(e=>{PAXINFO='sheet pelanggan gagal dibaca';return null}):null).catch(()=>null)])
+Promise.all([fetch('data/halte.csv'+bust,{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null),fetch('data/halte.json').then(r=>r.json()),fetch('data/batas.json').then(r=>r.json()),fetch('data/rute.json').then(r=>r.json()),fetch('data/config.json'+bust,{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>{c=c||{};if(/^https:\/\//.test(c.langganan_url||'')){const a=$('btnSub');a.href=c.langganan_url;a.hidden=false}return c}).then(c=>c&&c.pelanggan_csv?fetch(c.pelanggan_csv,{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(r.status)).catch(e=>{PAXINFO='sheet pelanggan gagal dibaca';return null}):null).catch(()=>null)])
 .then(([csv,js,b,rw,pxc])=>{
   B=b;RUTEW=rw;prepKel();let src;
   if(csv){try{RAW=fromCSV(csv);src=`halte.csv (sinkron dari SharePoint) · ${RAW.length} baris`}catch(e){RAW=null;src='halte.csv gagal dibaca, pakai salinan cadangan';setTimeout(()=>toast('halte.csv tidak terbaca: '+e.message),800)}}

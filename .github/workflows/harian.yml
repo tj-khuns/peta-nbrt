@@ -1,0 +1,29 @@
+name: Ringkasan harian
+
+on:
+  schedule:
+    - cron: "23 17 * * *"   # 00.23 WIB: rangkum perubahan kemarin (00.00–24.00 WIB)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: harian
+  cancel-in-progress: false
+
+jobs:
+  ringkas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python .github/scripts/harian.py
+      - name: Commit
+        run: |
+          git add data/harian.json
+          if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Ringkasan harian data kandidat"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
