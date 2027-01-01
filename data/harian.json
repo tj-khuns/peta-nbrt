@@ -1,7 +1,7 @@
 {
- "kirim_tanggal": "2027-01-01",
- "data_tanggal": "2026-12-31",
- "data_tanggal_teks": "Kamis, 31 Desember 2026",
+ "kirim_tanggal": "2027-01-02",
+ "data_tanggal": "2027-01-01",
+ "data_tanggal_teks": "Jumat, 1 Januari 2027",
  "ada_perubahan": false,
  "jumlah": {
   "baru": 0,
@@ -11,5 +11,5 @@
  "judul": "Tidak ada perubahan",
  "html": "",
  "teks": "",
- "dibuat": "2027-01-01T00:59:56+07:00"
+ "dibuat": "2027-01-02T00:53:53+07:00"
 }
